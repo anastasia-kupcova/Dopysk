@@ -1,0 +1,574 @@
+{
+  "info": {
+    "_postman_id": "24f22dc1-bcf2-4e07-90eb-e735a655ca09",
+    "name": "Vending API",
+    "description": "Коллекция для тестирования REST API системы VendingNetwork. Базовый URL: https://localhost:7112/api/",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "54326119",
+    "_collection_link": "https://go.postman.co/collection/54326119-24f22dc1-bcf2-4e07-90eb-e735a655ca09?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Авторизация",
+      "item": [
+        {
+          "name": "POST Авторизация (Login)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@test.ru\", \"password\": \"12345\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Авторизация пользователя. Возвращает токен, ФИО и roleId."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - Торговые автоматы (VendingMachines)",
+      "item": [
+        {
+          "name": "GET Получить все ТА",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines"
+              ]
+            },
+            "description": "Получение списка всех торговых автоматов"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Получить ТА по ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines/{{machineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines",
+                "{{machineId}}"
+              ]
+            },
+            "description": "Получение конкретного торгового автомата по ID"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Добавить ТА",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ТА-Тест-01\",\n  \"serialNumber\": \"SN123456789\",\n  \"inventoryNumber\": \"INV001\",\n  \"locationAddress\": \"ул. Ленина, 1\",\n  \"modelName\": \"Necta Krea\",\n  \"status\": \"Работает\",\n  \"franchiseeId\": 1,\n  \"modemId\": null,\n  \"country\": \"Россия\",\n  \"resourceHours\": 10000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines"
+              ]
+            },
+            "description": "Добавление нового торгового автомата"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Эмуляция данных ТА",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines/emulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines",
+                "emulate"
+              ]
+            },
+            "description": "Генерация случайных данных: signal_level, load_percent, cash_amount, status"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Импорт CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "machines.csv"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines/import-csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines",
+                "import-csv"
+              ]
+            },
+            "description": "Импорт торговых автоматов из CSV файла (минимум 6 полей)"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Обновить ТА",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ТА-Обновлено\",\n  \"serialNumber\": \"SN123456789\",\n  \"locationAddress\": \"ул. Пушкина, 10\",\n  \"modelName\": \"Necta Krea\",\n  \"status\": \"Работает\",\n  \"country\": \"Россия\",\n  \"resourceHours\": 10000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines/{{machineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines",
+                "{{machineId}}"
+              ]
+            },
+            "description": "Обновление данных торгового автомата"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Удалить ТА",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vendingmachines/{{machineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vendingmachines",
+                "{{machineId}}"
+              ]
+            },
+            "description": "Удаление торгового автомата"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Товары (Products)",
+      "item": [
+        {
+          "name": "GET Получить все товары",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Получение списка всех товаров"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Получить товар по ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Получение конкретного товара по ID"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Добавить товар",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Кофе Латте\",\n  \"description\": \"Кофе с молоком\",\n  \"price\": 120.0,\n  \"minStockLevel\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Добавление нового товара"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 - Продажи (Sales)",
+      "item": [
+        {
+          "name": "GET Получить все продажи",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales"
+              ]
+            },
+            "description": "Получение списка всех продаж"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Добавить продажу",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": 1,\n  \"productId\": 1,\n  \"quantity\": 3,\n  \"totalAmount\": 360.0,\n  \"saleDate\": \"2025-04-26T10:00:00\",\n  \"paymentMethod\": \"Наличные\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales"
+              ]
+            },
+            "description": "Добавление новой продажи"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05 - Пользователи (Users)",
+      "item": [
+        {
+          "name": "GET Получить всех пользователей",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Получение списка всех пользователей"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Добавить пользователя",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Иванов И.И.\",\n  \"email\": \"ivanov@test.ru\",\n  \"phone\": \"+79001234567\",\n  \"roleId\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Добавление нового пользователя"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06 - Обслуживание (Maintenances)",
+      "item": [
+        {
+          "name": "GET Получить все обслуживания",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maintenances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maintenances"
+              ]
+            },
+            "description": "Получение списка всех записей обслуживания"
+          },
+          "response": []
+        },
+        {
+          "name": "GET График обслуживания (календарь)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/maintenances/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maintenances",
+                "schedule"
+              ]
+            },
+            "description": "Получение графика планового ТО для календаря"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Добавить обслуживание",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": 1,\n  \"maintenanceDate\": \"2025-04-26T10:00:00\",\n  \"description\": \"Плановое ТО\",\n  \"problems\": \"\",\n  \"userId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/maintenances",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maintenances"
+              ]
+            },
+            "description": "Добавление записи об обслуживании"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07 - Заявки на работу (WorkOrders)",
+      "item": [
+        {
+          "name": "GET Получить заявки (неделя)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/workorders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workorders"
+              ]
+            },
+            "description": "Получение заявок на текущую неделю"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Создать заявку",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machineId\": 1,\n  \"employeeId\": 1,\n  \"scheduledDate\": \"2025-04-26T09:00:00\",\n  \"status\": \"Новая\",\n  \"priority\": \"Обычный\",\n  \"description\": \"Плановый выезд\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/workorders/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "workorders",
+                "assign"
+              ]
+            },
+            "description": "Создание заявки на обслуживание ТА"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - Новости (News)",
+      "item": [
+        {
+          "name": "GET Получить новости",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/news",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "news"
+              ]
+            },
+            "description": "Получение списка новостей"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09 - Франчайзи (Franchisees)",
+      "item": [
+        {
+          "name": "GET Получить франчайзи",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/franchisees",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "franchisees"
+              ]
+            },
+            "description": "Получение списка франчайзи"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "New Request",
+      "request": {
+        "method": "GET",
+        "header": []
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:7112/api",
+      "description": "Базовый URL API"
+    },
+    {
+      "key": "machineId",
+      "value": "1",
+      "description": "ID торгового автомата"
+    },
+    {
+      "key": "productId",
+      "value": "1",
+      "description": "ID товара"
+    },
+    {
+      "key": "companyId",
+      "value": "1",
+      "description": "ID компании (франчайзи)"
+    }
+  ]
+}
