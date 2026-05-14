@@ -1,0 +1,187 @@
+﻿@{
+    ViewData["Title"] = "Календарь обслуживания";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📅 Календарь обслуживания</h2>
+    <div class="d-flex gap-2">
+        <select id="machineFilter" class="form-select w-auto">
+            <option value="all">📊 Все ТА</option>
+        </select>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-secondary" id="weekView">Неделя</button>
+            <button type="button" class="btn btn-outline-secondary" id="monthView">Месяц</button>
+            <button type="button" class="btn btn-outline-secondary" id="yearView">Год</button>
+        </div>
+    </div>
+</div>
+
+<!-- Календарь -->
+<div id="calendar"></div>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="machineModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">📋 Информация о ТА</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>🏪 Модель:</strong> <span id="modalModel"></span></p>
+                <p><strong>📍 Местоположение:</strong> <span id="modalLocation"></span></p>
+                <p><strong>📅 Дата последней проверки:</strong> <span id="modalLastVerification"></span></p>
+                <p><strong>⚙️ Следующее ТО:</strong> <span id="modalNextMaintenance"></span></p>
+                <p><strong>📊 Статус:</strong> <span id="modalStatus"></span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/main.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+    <script>
+        let calendar;
+
+        // Тестовые данные с разными цветами
+                        const testEvents = [
+            // Зеленые (май 2026) - сразу видны
+            { id: 12, title: "✅ Плановое ТО - ТЦ Мега", start: "2026-05-15", color: "#28a745", textColor: "#fff", location: "ТЦ Мега, 1 этаж", model: "Necta Kikko", lastVerification: "2025-11-15" },
+            { id: 13, title: "✅ Плановое ТО - Офис Небо", start: "2026-05-20", color: "#28a745", textColor: "#fff", location: "Офис Небо, 3 этаж", model: "Bianchi Lei 700", lastVerification: "2025-11-20" },
+            { id: 14, title: "✅ Плановое ТО - ТЦ Галерея", start: "2026-05-25", color: "#28a745", textColor: "#fff", location: "ТЦ Галерея", model: "Rheavendors ZEN", lastVerification: "2025-11-25" },
+
+            // Желтые (май 2026, скоро)
+            { id: 9, title: "⚠️ СКОРО ТО - Бизнес центр", start: "2026-05-02", color: "#ffc107", textColor: "#333", location: "БЦ Высоцкий", model: "Crane Merchant", lastVerification: "2025-11-02" },
+            { id: 10, title: "⚠️ СКОРО ТО - Университет", start: "2026-05-03", color: "#ffc107", textColor: "#333", location: "Университет", model: "SnackMaster", lastVerification: "2025-11-03" },
+            { id: 11, title: "⚠️ СКОРО ТО - ЖК Солнечный", start: "2026-05-04", color: "#ffc107", textColor: "#333", location: "ЖК Солнечный", model: "Unicum Rosso", lastVerification: "2025-11-04" },
+
+            // Красные (апрель 2026)
+            { id: 3, title: "❌ ПРОСРОЧЕНО - ЖК Солнечный", start: "2026-04-20", color: "#dc3545", textColor: "#fff", location: "ЖК Солнечный старый", model: "Unicum Rosso", lastVerification: "2025-08-20" },
+            { id: 7, title: "❌ ПРОСРОЧЕНО - Университет", start: "2026-04-10", color: "#dc3545", textColor: "#fff", location: "Университет старый", model: "SnackMaster", lastVerification: "2025-07-10" },
+
+            // Зеленые на будущие месяцы
+            { id: 1, title: "✅ Плановое ТО - ТЦ Мега", start: "2026-06-15", color: "#28a745", textColor: "#fff", location: "ТЦ Мега, 1 этаж", model: "Necta Kikko", lastVerification: "2025-12-15" },
+            { id: 2, title: "✅ Плановое ТО - Офис Небо", start: "2026-07-02", color: "#28a745", textColor: "#fff", location: "Офис Небо, 3 этаж", model: "Bianchi Lei 700", lastVerification: "2026-01-02" }
+        ];
+
+        function renderCalendar() {
+            const calendarEl = document.getElementById('calendar');
+
+            if (calendar) {
+                calendar.destroy();
+            }
+
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'ru',
+                firstDay: 1,
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,dayGridWeek,dayGridYear'
+                },
+                buttonText: {
+                    today: 'Сегодня',
+                    month: 'Месяц',
+                    week: 'Неделя',
+                    year: 'Год'
+                },
+                events: testEvents,
+                eventClick: function(info) {
+                    document.getElementById('modalModel').innerText = info.event.extendedProps.model || 'Не указана';
+                    document.getElementById('modalLocation').innerText = info.event.extendedProps.location || 'Не указано';
+                    document.getElementById('modalLastVerification').innerText = info.event.extendedProps.lastVerification || 'Не указана';
+                    document.getElementById('modalNextMaintenance').innerText = info.event.start.toLocaleDateString('ru-RU');
+
+                    let statusText = '';
+                    if (info.event.backgroundColor === '#28a745') statusText = '🟢 В норме';
+                    else if (info.event.backgroundColor === '#ffc107') statusText = '⚠️ Скоро ТО (менее 5 дней)';
+                    else statusText = '🔴 Просрочено! Требуется внимание';
+                    document.getElementById('modalStatus').innerHTML = statusText;
+
+                    $('#machineModal').modal('show');
+                },
+                eventDidMount: function(info) {
+                    info.el.setAttribute('title', `${info.event.title}\nТА: ${info.event.extendedProps.location}`);
+                }
+            });
+
+            calendar.render();
+        }
+
+        // Фильтр по ТА (пока просто заглушка)
+        document.getElementById('machineFilter').addEventListener('change', function() {
+            const value = this.value;
+            if (value === 'all') {
+                calendar.refetchEvents();
+                calendar.addEventSource(testEvents);
+            } else {
+                // Фильтрация событий
+                const filtered = testEvents.filter(e => e.id == value);
+                calendar.removeAllEvents();
+                calendar.addEventSource(filtered);
+            }
+        });
+
+        // Переключение представлений
+        document.getElementById('weekView').addEventListener('click', () => calendar.changeView('dayGridWeek'));
+        document.getElementById('monthView').addEventListener('click', () => calendar.changeView('dayGridMonth'));
+        document.getElementById('yearView').addEventListener('click', () => calendar.changeView('dayGridYear'));
+
+        // Заполнение фильтра
+        const filterSelect = document.getElementById('machineFilter');
+        const machines = [
+            { id: 1, name: "ТЦ Мега" },
+            { id: 2, name: "Офис Небо" },
+            { id: 3, name: "ЖК Солнечный" },
+            { id: 4, name: "ТЦ Галерея" },
+            { id: 5, name: "БЦ Высоцкий" },
+            { id: 6, name: "Вокзал" },
+            { id: 7, name: "Университет" },
+            { id: 8, name: "Аэропорт" }
+        ];
+
+        machines.forEach(m => {
+            const option = document.createElement('option');
+            option.value = m.id;
+            option.textContent = m.name;
+            filterSelect.appendChild(option);
+        });
+
+        // Запуск
+        renderCalendar();
+    </script>
+}
+
+<style>
+    #calendar {
+        margin-top: 20px;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        min-height: 600px;
+    }
+
+    .fc-daygrid-day:hover {
+        background-color: #f8f9fa;
+        cursor: pointer;
+    }
+
+    .fc-event {
+        cursor: pointer;
+        border-radius: 5px;
+        padding: 4px 8px;
+        font-size: 12px;
+        margin: 2px;
+    }
+
+    .fc-daygrid-day-events {
+        min-height: 60px;
+    }
+</style>

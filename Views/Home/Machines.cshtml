@@ -1,0 +1,343 @@
+﻿@{
+    ViewData["Title"] = "Торговые автоматы";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>🏪 Торговые автоматы</h2>
+    <div>
+        <button type="button" class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#uploadModal">
+            📂 Загрузить CSV
+        </button>
+        <button type="button" class="btn btn-outline-secondary" id="refreshBtn">
+            🔄 Обновить
+        </button>
+    </div>
+</div>
+
+<!-- Таблица с ТА -->
+<div class="table-responsive">
+    <table id="machinesTable" class="table table-striped table-bordered">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Локация</th>
+                <th>Модель</th>
+                <th>Серийный номер</th>
+                <th>Инвентарный номер</th>
+                <th>Статус</th>
+                <th>Страна</th>
+                <th>Денег в аппарате</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td colspan="9" class="text-center">Загрузка данных...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Модальное окно для загрузки CSV -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">📂 Загрузка CSV</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="uploadForm">
+                    <div class="mb-3">
+                        <label for="csvFile" class="form-label">Выберите CSV файл</label>
+                        <input type="file" class="form-control" id="csvFile" accept=".csv" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Требуемые колонки (через точку с запятой):</label>
+                        <ul class="text-muted small">
+                            <li><strong>Название</strong> (обязательно)</li>
+                            <li><strong>Серийный номер</strong> (уникальный)</li>
+                            <li><strong>Адрес</strong> (обязательно)</li>
+                            <li><strong>Модель</strong></li>
+                            <li><strong>Статус</strong> (Работает/Вышел из строя/В ремонте/на обслуживании)</li>
+                            <li><strong>Страна</strong></li>
+                        </ul>
+                        <div class="alert alert-info small">
+                            📌 Пример строки CSV:<br>
+                            Автомат ТЦ Мега;SN123456;г. Москва, ул. Тверская, д.1;Vendo V21;Работает;Россия
+                        </div>
+                    </div>
+                    <div id="uploadResult" class="alert d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="uploadBtn">Загрузить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" />
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        // API URL
+        const API_URL = 'https://localhost:7112/api';
+
+        // Глобальная переменная для DataTable
+        let dataTable;
+
+        // Получение токена из сессии (через скрытое поле или cookie)
+        function getToken() {
+            // Пытаемся получить токен из meta-тега
+            const tokenMeta = document.querySelector('meta[name="token"]');
+            if (tokenMeta) return tokenMeta.content;
+
+            // Или из sessionStorage (если сохраняли при логине)
+            return sessionStorage.getItem('token') || localStorage.getItem('token') || '';
+        }
+
+        // Загрузка данных из API
+        async function loadMachines() {
+            const tbody = document.querySelector('#machinesTable tbody');
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center">⏳ Загрузка данных...</td></tr>';
+
+            try {
+                const token = getToken();
+
+                const response = await fetch(`${API_URL}/vendingmachines`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    }
+                });
+
+                if (response.status === 401) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger">❌ Не авторизован. Пожалуйста, войдите в систему.</td></tr>';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const machines = await response.json();
+
+                if (!machines || machines.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="text-center">📭 Нет данных о торговых аппаратах</td></tr>';
+                    return;
+                }
+
+                // Обновляем DataTable или создаем заново
+                if (dataTable) {
+                    dataTable.clear().destroy();
+                }
+
+                tbody.innerHTML = '';
+
+                machines.forEach(machine => {
+                    const row = tbody.insertRow();
+
+                    // Статус с эмодзи и цветом
+                    let statusHtml = '';
+                    switch (machine.status) {
+                        case 'Работает':
+                            statusHtml = '<span class="badge bg-success">🟢 Работает</span>';
+                            break;
+                        case 'Вышел из строя':
+                            statusHtml = '<span class="badge bg-danger">🔴 Вышел из строя</span>';
+                            break;
+                        case 'В ремонте/на обслуживании':
+                            statusHtml = '<span class="badge bg-warning text-dark">🟡 В ремонте/на обслуживании</span>';
+                            break;
+                        default:
+                            statusHtml = `<span class="badge bg-secondary">${machine.status || 'Неизвестно'}</span>`;
+                    }
+
+                    row.insertCell(0).innerHTML = machine.id || '-';
+                    row.insertCell(1).innerHTML = machine.name || '-';
+                    row.insertCell(2).innerHTML = machine.locationAddress || '-';
+                    row.insertCell(3).innerHTML = machine.modelName || '-';
+                    row.insertCell(4).innerHTML = machine.serialNumber || '-';
+                    row.insertCell(5).innerHTML = machine.inventoryNumber || '-';
+                    row.insertCell(6).innerHTML = statusHtml;
+                    row.insertCell(7).innerHTML = machine.country || '-';
+                    row.insertCell(8).innerHTML = machine.cashAmount ? `${machine.cashAmount.toLocaleString()} ₽` : '0 ₽';
+                });
+
+                // Инициализация DataTable
+                dataTable = $('#machinesTable').DataTable({
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/ru.json'
+                    },
+                    order: [[0, 'desc']],
+                    pageLength: 10,
+                    lengthMenu: [[5, 10, 25, 50, -1], [5, 10, 25, 50, "Все"]]
+                });
+
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">❌ Ошибка загрузки: ${error.message}</td></tr>`;
+            }
+        }
+
+        // Загрузка CSV файла
+        async function uploadCSV(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const resultDiv = document.getElementById('uploadResult');
+
+            try {
+                const token = getToken();
+
+                const response = await fetch(`${API_URL}/vendingmachines/import-csv`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    },
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resultDiv.className = 'alert alert-success';
+                    resultDiv.innerHTML = `✅ Успешно! Импортировано ${result.imported || '?'} аппаратов.`;
+                    resultDiv.classList.remove('d-none');
+
+                    // Обновляем таблицу через 1.5 секунды
+                    setTimeout(() => {
+                        $('#uploadModal').modal('hide');
+                        loadMachines();
+                    }, 1500);
+                } else {
+                    resultDiv.className = 'alert alert-danger';
+                    resultDiv.innerHTML = `❌ Ошибка: ${result.error || result.title || 'Неизвестная ошибка'}`;
+                    resultDiv.classList.remove('d-none');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки CSV:', error);
+                resultDiv.className = 'alert alert-danger';
+                resultDiv.innerHTML = `❌ Ошибка: ${error.message}`;
+                resultDiv.classList.remove('d-none');
+            }
+        }
+
+        // Эмуляция данных (обновление статусов, денег, загрузки)
+        async function emulateData() {
+            const refreshBtn = document.getElementById('refreshBtn');
+            const originalText = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '⏳ Обновление...';
+            refreshBtn.disabled = true;
+
+            try {
+                const token = getToken();
+
+                const response = await fetch(`${API_URL}/vendingmachines/emulate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    }
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    showToast(`✅ Эмуляция выполнена! Обновлено ${result.updatedRows} аппаратов.`, 'success');
+                    loadMachines();
+                } else {
+                    const error = await response.json();
+                    showToast(`❌ Ошибка: ${error.error || 'Не удалось выполнить эмуляцию'}`, 'danger');
+                }
+            } catch (error) {
+                console.error('Ошибка эмуляции:', error);
+                showToast(`❌ Ошибка: ${error.message}`, 'danger');
+            } finally {
+                refreshBtn.innerHTML = originalText;
+                refreshBtn.disabled = false;
+            }
+        }
+
+        // Toast уведомление
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `toast-notification toast-${type}`;
+            toast.innerHTML = message;
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#28a745' : '#dc3545'};
+                color: white;
+                padding: 12px 20px;
+                border-radius: 8px;
+                z-index: 9999;
+                animation: slideIn 0.3s ease;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Обработчики событий
+        document.getElementById('uploadBtn').addEventListener('click', () => {
+            const fileInput = document.getElementById('csvFile');
+            if (!fileInput.files.length) {
+                const resultDiv = document.getElementById('uploadResult');
+                resultDiv.className = 'alert alert-warning';
+                resultDiv.innerHTML = '⚠️ Выберите файл!';
+                resultDiv.classList.remove('d-none');
+                return;
+            }
+            uploadCSV(fileInput.files[0]);
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            emulateData();
+        });
+
+        // Очистка формы при закрытии модального окна
+        $('#uploadModal').on('hidden.bs.modal', function () {
+            document.getElementById('uploadForm').reset();
+            document.getElementById('uploadResult').classList.add('d-none');
+        });
+
+        // Загрузка данных при старте
+        loadMachines();
+
+        // Обновление каждые 30 секунд (опционально)
+        // setInterval(() => { loadMachines(); }, 30000);
+    </script>
+}
+
+<style>
+    .toast-notification {
+        animation: slideIn 0.3s ease;
+    }
+
+    /* Стили для таблицы */
+    .table-responsive {
+        margin-top: 20px;
+    }
+
+    .dataTables_wrapper {
+        margin-top: 10px;
+    }
+
+    /* Badge стили */
+    .badge {
+        font-size: 0.85em;
+        padding: 5px 10px;
+    }
+
+    /* Кнопка обновления */
+    #refreshBtn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>

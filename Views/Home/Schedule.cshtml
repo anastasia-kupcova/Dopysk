@@ -1,0 +1,572 @@
+﻿@{
+    ViewData["Title"] = "График работ";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📊 График работ</h2>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+        ➕ Создать заявку
+    </button>
+</div>
+
+<!-- Таблица расписания сотрудников -->
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+        <h5 class="mb-0">📅 Расписание сотрудников на неделю</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered text-center" id="scheduleTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Сотрудник</th>
+                        <th>ПН</th>
+                        <th>ВТ</th>
+                        <th>СР</th>
+                        <th>ЧТ</th>
+                        <th>ПТ</th>
+                        <th>Всего задач</th>
+                    </tr>
+                </thead>
+                <tbody id="scheduleBody">
+                    <tr><td colspan="7" class="text-center">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Список заявок -->
+<div class="card">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">📋 Текущие заявки</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped" id="ordersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>ТА</th>
+                        <th>Описание</th>
+                        <th>Сотрудник</th>
+                        <th>Дата</th>
+                        <th>Приоритет</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersBody">
+                    <tr><td colspan="8" class="text-center">Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно создания заявки -->
+<div class="modal fade" id="createOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">➕ Создание заявки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="orderForm">
+                    <div class="mb-3">
+                        <label class="form-label">Торговый аппарат</label>
+                        <select class="form-control" id="orderMachineId" required>
+                            <option value="">Выберите ТА</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Описание работ</label>
+                        <textarea class="form-control" id="orderDescription" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Приоритет</label>
+                        <select class="form-control" id="orderPriority">
+                            <option value="Обычный">🟢 Обычный</option>
+                            <option value="Авария">🔴 Авария</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Желаемая дата</label>
+                        <input type="date" class="form-control" id="orderDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Сотрудник</label>
+                        <select class="form-control" id="orderEmployee" required>
+                            <option value="">Выберите сотрудника</option>
+                        </select>
+                    </div>
+                    <div id="orderWarning" class="alert alert-warning d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="saveOrderBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно редактирования заявки -->
+<div class="modal fade" id="editOrderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">✏️ Редактирование заявки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="editOrderId">
+                    <div class="mb-3">
+                        <label class="form-label">Сотрудник</label>
+                        <select class="form-control" id="editEmployee" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Дата выполнения</label>
+                        <input type="date" class="form-control" id="editDate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Статус</label>
+                        <select class="form-control" id="editStatus">
+                            <option value="Новая">Новая</option>
+                            <option value="В работе">В работе</option>
+                            <option value="Завершена">Завершена</option>
+                        </select>
+                    </div>
+                    <div id="editWarning" class="alert alert-warning d-none"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-success" id="saveEditBtn">Сохранить изменения</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // API URL - твой новый API
+        const API_URL = 'https://localhost:7112/api';
+
+        // Глобальные данные
+        let employees = [];
+        let machines = [];
+        let workOrders = [];
+        let currentWeekStart = getStartOfWeek(new Date());
+
+        function getToken() {
+            return sessionStorage.getItem('token') || localStorage.getItem('token') || '';
+        }
+
+        function getStartOfWeek(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(d.setDate(diff));
+        }
+
+        function formatDate(date) {
+            const d = new Date(date);
+            return d.toLocaleDateString('ru-RU');
+        }
+
+        function formatDateForInput(date) {
+            const d = new Date(date);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Загрузка списка ТА из API
+        async function loadMachines() {
+            try {
+                const token = getToken();
+                const response = await fetch(`${API_URL}/vendingmachines`, {
+                    headers: { 'Authorization': token ? `Bearer ${token}` : '' }
+                });
+
+                if (response.ok) {
+                    machines = await response.json();
+                    console.log('Загружено ТА:', machines.length);
+                    machines = machines.map(m => ({
+                        id: m.id,
+                        location: m.locationAddress || m.name || 'Не указано',
+                        modelName: m.modelName
+                    }));
+                } else {
+                    throw new Error('Ошибка загрузки ТА');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки ТА:', error);
+                // Тестовые данные
+                machines = [
+                    { id: 2, location: "Автомат Офис БЦ", modelName: "CoffeeMaster Pro 500" },
+                    { id: 3, location: "Автомат Вокзал", modelName: "Crane Merchants" },
+                    { id: 4, location: "Автомат Универ", modelName: "Vendo V21" }
+                ];
+            }
+        }
+
+        // Загрузка сотрудников из API (пользователи с ролью Инженер или Оператор)
+        async function loadEmployees() {
+            try {
+                const token = getToken();
+                const response = await fetch(`${API_URL}/users`, {
+                    headers: { 'Authorization': token ? `Bearer ${token}` : '' }
+                });
+
+                if (response.ok) {
+                    const users = await response.json();
+                    // Фильтруем только инженеров (role_id = 3) и операторов (role_id = 2)
+                    employees = users.filter(u => u.roleId === 2 || u.roleId === 3).map(u => ({
+                        id: u.id,
+                        name: u.fullName,
+                        email: u.email
+                    }));
+                    console.log('Загружено сотрудников:', employees.length);
+                } else {
+                    throw new Error('Ошибка загрузки сотрудников');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки сотрудников:', error);
+                // Тестовые данные
+                employees = [
+                    { id: 2, name: "Петрова Мария Ивановна" },
+                    { id: 3, name: "Сидоров Дмитрий Викторович" }
+                ];
+            }
+        }
+
+        // Загрузка заявок из API
+        async function loadWorkOrders() {
+            try {
+                const token = getToken();
+                const response = await fetch(`${API_URL}/workorders`, {
+                    headers: { 'Authorization': token ? `Bearer ${token}` : '' }
+                });
+
+                if (response.ok) {
+                    workOrders = await response.json();
+                    console.log('Загружено заявок:', workOrders.length);
+                } else {
+                    workOrders = [];
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки заявок:', error);
+                workOrders = [];
+            }
+        }
+
+        function getEmployeeName(employeeId) {
+            const emp = employees.find(e => e.id === employeeId);
+            return emp ? emp.name : `Сотрудник ${employeeId}`;
+        }
+
+        function getMachineLocation(machineId) {
+            const machine = machines.find(m => m.id === machineId);
+            return machine ? machine.location : `ТА №${machineId}`;
+        }
+
+        function getEmployeeTaskCount(employeeId, date) {
+            const dateStr = date.toISOString().split('T')[0];
+            return workOrders.filter(o => o.employeeId === employeeId &&
+                o.scheduledDate && o.scheduledDate.split('T')[0] === dateStr).length;
+        }
+
+        function getEmployeeWeekTaskCount(employeeId, weekStart) {
+            let count = 0;
+            for (let i = 0; i < 5; i++) {
+                const date = new Date(weekStart);
+                date.setDate(weekStart.getDate() + i);
+                count += getEmployeeTaskCount(employeeId, date);
+            }
+            return count;
+        }
+
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleBody');
+            if (!employees.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">Нет данных о сотрудниках</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            const weekDays = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ'];
+            const dates = [];
+            for (let i = 0; i < 5; i++) {
+                const date = new Date(currentWeekStart);
+                date.setDate(currentWeekStart.getDate() + i);
+                dates.push(date);
+            }
+
+            employees.forEach(emp => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<strong>${emp.name}</strong>`;
+
+                let totalTasks = 0;
+                for (let i = 0; i < 5; i++) {
+                    const taskCount = getEmployeeTaskCount(emp.id, dates[i]);
+                    totalTasks += taskCount;
+                    let cellClass = taskCount > 4 ? 'table-danger' : (taskCount > 0 ? 'table-warning' : 'table-success');
+                    row.insertCell(i + 1).innerHTML = `<div class="${cellClass} py-2">${taskCount} задач</div>`;
+                }
+
+                const weekTotal = getEmployeeWeekTaskCount(emp.id, currentWeekStart);
+                let weekClass = weekTotal > 15 ? 'text-danger fw-bold' : '';
+                row.insertCell(6).innerHTML = `<span class="${weekClass}">${weekTotal}/15</span>`;
+            });
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('ordersBody');
+
+            console.log('=== ОТЛАДКА ===');
+            console.log('workOrders:', workOrders);
+            console.log('employees:', employees);
+            console.log('machines:', machines);
+
+            if (!workOrders.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">Нет заявок</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            workOrders.forEach(order => {
+                const priorityClass = order.priority === 'Авария' ? 'text-danger fw-bold' : '';
+                const priorityText = order.priority === 'Авария' ? '🔴 Авария' : '🟢 Обычный';
+                let statusClass = '';
+                if (order.status === 'Новая') statusClass = 'bg-warning text-dark';
+                else if (order.status === 'В работе') statusClass = 'bg-info text-white';
+                else statusClass = 'bg-success text-white';
+
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = order.id;
+                row.insertCell(1).innerHTML = getMachineLocation(order.machineId);
+                row.insertCell(2).innerHTML = order.description || '-';
+                row.insertCell(3).innerHTML = getEmployeeName(order.employeeId);
+                row.insertCell(3).innerHTML = getEmployeeName(order.employeeId);
+                row.insertCell(4).innerHTML = order.scheduledDate ? formatDate(order.scheduledDate) : '-';
+                row.insertCell(5).innerHTML = `<span class="${priorityClass}">${priorityText}</span>`;
+                row.insertCell(6).innerHTML = `<span class="badge ${statusClass}">${order.status || 'Новая'}</span>`;
+                row.insertCell(7).innerHTML = `<button class="btn btn-sm btn-outline-primary" onclick="editOrder(${order.id})">✏️</button>`;
+            });
+        }
+
+        function populateSelects() {
+            const machineSelect = document.getElementById('orderMachineId');
+            machineSelect.innerHTML = '<option value="">Выберите ТА</option>';
+            machines.forEach(m => {
+                machineSelect.innerHTML += `<option value="${m.id}">${m.location} (${m.modelName || 'Модель'})</option>`;
+            });
+
+            const employeeSelect = document.getElementById('orderEmployee');
+            employeeSelect.innerHTML = '<option value="">Выберите сотрудника</option>';
+            employees.forEach(e => {
+                employeeSelect.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+            });
+
+            document.getElementById('orderDate').value = formatDateForInput(new Date());
+        }
+
+        // Создание заявки
+        document.getElementById('saveOrderBtn').addEventListener('click', async function() {
+            const machineId = document.getElementById('orderMachineId').value;
+            const description = document.getElementById('orderDescription').value;
+            const priority = document.getElementById('orderPriority').value;
+            const date = document.getElementById('orderDate').value;
+            const employeeId = document.getElementById('orderEmployee').value;
+
+            if (!machineId || !description || !employeeId) {
+                alert('Заполните все поля!');
+                return;
+            }
+
+            const orderData = {
+                machineId: parseInt(machineId),
+                employeeId: parseInt(employeeId),
+                scheduledDate: new Date(date).toISOString(),
+                description: description,
+                status: "Новая",
+                priority: priority
+            };
+
+            try {
+                const token = getToken();
+                const response = await fetch(`${API_URL}/workorders/assign`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    },
+                    body: JSON.stringify(orderData)
+                });
+
+                if (response.ok) {
+                    showToast('✅ Заявка успешно создана!', 'success');
+                    $('#createOrderModal').modal('hide');
+                    document.getElementById('orderForm').reset();
+                    document.getElementById('orderWarning').classList.add('d-none');
+                    await loadWorkOrders();
+                    renderOrders();
+                    renderSchedule();
+                } else {
+                    const error = await response.json();
+                    showToast(`❌ Ошибка: ${error.error || 'Не удалось создать заявку'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showToast(`❌ Ошибка: ${error.message}`, 'error');
+            }
+        });
+
+        window.editOrder = async function(id) {
+            console.log('Редактируем заявку с ID:', id);
+
+            // Ищем заявку по id
+            const order = workOrders.find(o => o.id == id);
+            if (!order) {
+                console.error('Заявка не найдена:', id);
+                showToast('❌ Заявка не найдена', 'error');
+                return;
+            }
+
+            console.log('Найденная заявка:', order);
+
+            // Заполняем форму редактирования
+            const editEmployeeSelect = document.getElementById('editEmployee');
+            editEmployeeSelect.innerHTML = '<option value="">Выберите сотрудника</option>';
+
+            employees.forEach(e => {
+                const selected = (e.id == order.employeeId) ? 'selected' : '';
+                editEmployeeSelect.innerHTML += `<option value="${e.id}" ${selected}>${e.name}</option>`;
+            });
+
+            document.getElementById('editDate').value = order.scheduledDate ? order.scheduledDate.split('T')[0] : '';
+            document.getElementById('editStatus').value = order.status || 'Новая';
+            document.getElementById('editOrderId').value = id;
+
+            $('#editOrderModal').modal('show');
+        };
+        document.getElementById('saveEditBtn').addEventListener('click', async function() {
+            const id = parseInt(document.getElementById('editOrderId').value);
+            const newEmployeeId = parseInt(document.getElementById('editEmployee').value);
+            const newDate = document.getElementById('editDate').value;
+            const newStatus = document.getElementById('editStatus').value;
+
+            if (!newEmployeeId) {
+                showToast('❌ Выберите сотрудника', 'error');
+                return;
+            }
+
+            if (!newDate) {
+                showToast('❌ Выберите дату', 'error');
+                return;
+            }
+
+            // Находим существующую заявку
+            const existingOrder = workOrders.find(o => o.id === id);
+            if (!existingOrder) {
+                showToast('❌ Заявка не найдена', 'error');
+                return;
+            }
+
+            // Формируем данные для отправки
+            const updateData = {
+                machineId: existingOrder.machineId,
+                employeeId: newEmployeeId,
+                scheduledDate: new Date(newDate).toISOString(),
+                description: existingOrder.description || '',
+                status: newStatus,
+                priority: existingOrder.priority || 'Обычный'
+            };
+
+            console.log('Отправляем PUT запрос:', {
+                url: `${API_URL}/workorders/${id}`,
+                data: updateData
+            });
+
+            try {
+                const token = getToken();
+                const response = await fetch(`${API_URL}/workorders/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': token ? `Bearer ${token}` : ''
+                    },
+                    body: JSON.stringify(updateData)
+                });
+
+                console.log('Ответ сервера:', response.status, response.statusText);
+
+                if (response.ok) {
+                    showToast('✅ Заявка обновлена!', 'success');
+                    $('#editOrderModal').modal('hide');
+                    // Перезагружаем данные
+                    await loadWorkOrders();
+                    await loadEmployees();
+                    await loadMachines();
+                    renderOrders();
+                    renderSchedule();
+                } else {
+                    const errorText = await response.text();
+                    console.error('Ошибка:', errorText);
+                    showToast(`❌ Ошибка: ${errorText || 'Не удалось обновить'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showToast(`❌ Ошибка: ${error.message}`, 'error');
+            }
+        });
+
+        function showToast(message, type) {
+            const colors = { success: "#28a745", error: "#dc3545", info: "#17a2b8" };
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = message;
+            toast.style.cssText = `position:fixed; bottom:20px; right:20px; background:${colors[type] || colors.info}; color:white; padding:12px 20px; border-radius:5px; z-index:9999; animation:fadeIn 0.3s ease; z-index:9999;`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        async function init() {
+            await loadMachines();
+            await loadEmployees();
+            await loadWorkOrders();
+            populateSelects();
+            renderSchedule();
+            renderOrders();
+        }
+
+        init();
+    </script>
+}
+
+<style>
+
+    .toast-notification {
+        animation: fadeIn 0.3s ease;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .table-warning {
+        background-color: #fff3cd !important;
+    }
+
+    .table-danger {
+        background-color: #f8d7da !important;
+    }
+
+    .table-success {
+        background-color: #d1e7dd !important;
+    }
+
+    .badge {
+        font-size: 0.85em;
+        padding: 5px 10px;
+    }
+</style>
